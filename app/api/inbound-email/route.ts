@@ -23,6 +23,10 @@ function cleanName(name: string | undefined): string {
   return (name ?? "").replace(/["<>\r\n]/g, "").trim();
 }
 
+function header(request: Request, name: "id" | "timestamp" | "signature"): string {
+  return request.headers.get(`webhook-${name}`) ?? request.headers.get(`svix-${name}`) ?? "";
+}
+
 export async function POST(request: Request) {
   const apiKey = process.env.RESEND_API_KEY;
   const secret = process.env.RESEND_WEBHOOK_SECRET;
@@ -39,10 +43,11 @@ export async function POST(request: Request) {
   try {
     event = resend.webhooks.verify({
       payload,
+      // Resend signs with Standard Webhooks; older deliveries use the svix-* names.
       headers: {
-        id: request.headers.get("svix-id") ?? "",
-        timestamp: request.headers.get("svix-timestamp") ?? "",
-        signature: request.headers.get("svix-signature") ?? "",
+        id: header(request, "id"),
+        timestamp: header(request, "timestamp"),
+        signature: header(request, "signature"),
       },
       webhookSecret: secret,
     });
