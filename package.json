@@ -10,8 +10,10 @@
   },
   "dependencies": {
     "next": "16.4.6",
+    "postal-mime": "^2.7.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "resend": "^6.42.0"
   },
   "devDependencies": {
     "@types/node": "^20",
