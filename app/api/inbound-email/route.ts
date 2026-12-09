@@ -11,7 +11,14 @@ import { Resend } from "resend";
 //   FORWARD_TO             Gmail address that gets the forwarded mail
 //   FORWARD_FROM           optional, defaults to forward@horizonrecrutement.ca
 
-const FORWARD_FROM = process.env.FORWARD_FROM ?? "forward@horizonrecrutement.ca";
+const MAIL_DOMAIN = "horizonrecrutement.ca";
+const FORWARD_FROM = process.env.FORWARD_FROM ?? `forward@${MAIL_DOMAIN}`;
+
+/** True if any address is at MAIL_DOMAIN ("a@x", "Name <a@x>"). */
+function forThisDomain(addresses: string[]): boolean {
+  const suffix = `@${MAIL_DOMAIN}`;
+  return addresses.some((a) => a.trim().replace(/>$/, "").toLowerCase().endsWith(suffix));
+}
 
 function mailboxes(list: Address[] | Address | undefined): string[] {
   const all = Array.isArray(list) ? list : list ? [list] : [];
@@ -56,6 +63,13 @@ export async function POST(request: Request) {
   }
 
   if (event.type !== "email.received") return new Response("Ignored", { status: 200 });
+
+  // Resend sends every domain's received mail to every webhook on the account,
+  // so drop mail that was not addressed to this site's domain.
+  const { received_for, to, cc, bcc } = event.data;
+  if (!forThisDomain([...(received_for ?? []), ...to, ...(cc ?? []), ...(bcc ?? [])])) {
+    return new Response("Not for this domain", { status: 200 });
+  }
 
   const emailId = event.data.email_id;
 
